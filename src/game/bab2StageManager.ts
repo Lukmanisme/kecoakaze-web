@@ -79,16 +79,18 @@ export class GamerRoomStageManager implements StageController {
     this.gamer.applyStats(stats);
   }
 
-  public resetStage(): void {
+  public resetStage(keepProgress = false): void {
     this.applyUpgrades();
-    this.gauge = 0;
-    this.gaugeActive = false;
-    this.stars = [false, false, false];
-    this.currentObjectiveIndex = 0;
+    if (!keepProgress) {
+      this.gauge = 0;
+      this.gaugeActive = false;
+      this.stars = [false, false, false];
+      this.currentObjectiveIndex = 0;
+      this.runBonusDna = 0;
+    }
     this.isFinaleActive = false;
     this.isStageCleared = false;
     this.finaleTimer = 0;
-    this.runBonusDna = 0;
     this.activeHidingSpot = null;
     this.nearbyProp = null;
 
@@ -97,15 +99,22 @@ export class GamerRoomStageManager implements StageController {
     this.gamer.reset();
     this.room.fan.reset();
     this.room.rgbLighting.reset();
-    this.room.setMonitorConnectionLost(false);
+    // Checkpoint: kalau kabel LAN sudah dicabut, monitor tetap kehilangan koneksi.
+    this.room.setMonitorConnectionLost(keepProgress && this.currentObjectiveIndex >= 2);
     this.cam.reset(this.room.kokoSpawn);
 
     for (const p of this.room.interactiveProps) {
-      p.isRuined = false;
-      p.isDiscovered = false;
-      p.currentProgress = 0;
-      p.ruinedVisual.visible = false;
-      for (const obj of p.pristineObjects) obj.visible = true;
+      if (keepProgress && p.isRuined) {
+        p.currentProgress = p.requiredHoldDuration;
+        p.ruinedVisual.visible = true;
+        for (const obj of p.pristineObjects) obj.visible = false;
+      } else {
+        p.isRuined = false;
+        p.isDiscovered = false;
+        p.currentProgress = 0;
+        p.ruinedVisual.visible = false;
+        for (const obj of p.pristineObjects) obj.visible = true;
+      }
     }
 
     for (const h of this.room.hidingSpots) {
@@ -113,7 +122,9 @@ export class GamerRoomStageManager implements StageController {
     }
 
     this.callbacks.onStoryMessage(
-      'BAB 02 / KAMAR SI GAMER — Sabotase minuman, kabel LAN & monitor!',
+      keepProgress
+        ? 'CHECKPOINT — Sabotase yang sudah selesai tetap aman. Lanjut target berikutnya!'
+        : 'BAB 02 / KAMAR SI GAMER — Sabotase minuman, kabel LAN & monitor!',
       2.5
     );
   }
@@ -382,6 +393,7 @@ export class GamerRoomStageManager implements StageController {
     if (this.isFinaleActive) {
       objectiveTitle = 'FINALE / GAMER PANIK TOTAL';
       shortObjectiveTitle = 'FINALE · Sukses!';
+      objectiveHint = 'SI GAMER PANIK TOTAL! Terbang menjauh & nikmati kekacauannya!';
     } else if (target) {
       objectiveTitle = `${titles[target.type]}   ${done}/3`;
       shortObjectiveTitle = `0${target.type + 1} · ${shortNames[target.type]} (${done}/3)`;

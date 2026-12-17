@@ -249,7 +249,7 @@ export class HUDController {
       this.tryLockPointer();
     });
 
-    const restartCurrent = () => {
+    const restartCurrent = (keepProgress = false) => {
       const st = bridge.getActiveStage();
       this.pauseOverlay.classList.add('hidden');
       this.settingsOverlay.classList.add('hidden');
@@ -259,7 +259,7 @@ export class HUDController {
       this.cam.setMenuOrbit(false);
       st.isPaused = false;
       st.isStarted = true;
-      st.resetStage();
+      st.resetStage(keepProgress);
       this.clearInputs();
       this.tryLockPointer();
     };
@@ -283,9 +283,10 @@ export class HUDController {
       this.startOverlay.classList.remove('hidden');
     };
 
-    document.getElementById('btn-pause-restart')!.addEventListener('click', restartCurrent);
-    document.getElementById('btn-restart')!.addEventListener('click', restartCurrent);
-    document.getElementById('btn-retry')!.addEventListener('click', restartCurrent);
+    document.getElementById('btn-pause-restart')!.addEventListener('click', () => restartCurrent(false));
+    document.getElementById('btn-restart')!.addEventListener('click', () => restartCurrent(false));
+    // Tertangkap bukan berarti ulang dari nol: lanjut dari checkpoint objektif terakhir.
+    document.getElementById('btn-retry')!.addEventListener('click', () => restartCurrent(true));
 
     document.getElementById('btn-pause-menu')!.addEventListener('click', openMainMenu);
     document.getElementById('btn-result-menu')!.addEventListener('click', openMainMenu);
@@ -517,7 +518,7 @@ export class HUDController {
 
     this.bab2StarsEl.textContent = [1, 2, 3].map((i) => (i <= bestStarsByStage.bab2 ? '★' : '☆')).join(' ');
     const bab2Unlocked = bestStarsByStage.bab1 > 0 || bestStarsByStage.bab2 > 0;
-    this.bab2StatusTagEl.textContent = bab2Unlocked ? 'TERBUKA' : 'MODE UJI COBA';
+    this.bab2StatusTagEl.textContent = bab2Unlocked ? 'TERBUKA' : 'DEMO';
 
     this.btnSelectBab1.classList.toggle('active', selected === 'bab1');
     this.btnSelectBab2.classList.toggle('active', selected === 'bab2');
@@ -633,7 +634,13 @@ export class HUDController {
     this.clearInputs();
     this.sound.stopAllLoops();
     this.releasePointerLockSafe();
-    this.caughtReason.textContent = `${reason} Semua progres stage di-reset ke awal.`;
+    const doneCount = this.bridge
+      ? this.bridge.getActiveStage().stars.filter(Boolean).length
+      : 0;
+    this.caughtReason.textContent =
+      doneCount > 0
+        ? `${reason} Tenang — ${doneCount} objektif yang sudah selesai tetap tersimpan. Lanjut dari checkpoint!`
+        : `${reason} Coba lagi, Koko. Sembunyi dulu sebelum sabotase!`;
     this.caughtOverlay.classList.remove('hidden');
   }
 

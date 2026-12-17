@@ -176,7 +176,9 @@ export interface StageController {
   isPaused: boolean;
   isStarted: boolean;
   isStageCleared: boolean;
-  resetStage(): void;
+  stars: [boolean, boolean, boolean];
+  /** Reset stage. With keepProgress, completed objectives/stars survive (checkpoint retry). */
+  resetStage(keepProgress?: boolean): void;
   applyUpgrades(): void;
   update(dt: number, time: number, input: InputState, camFwd: THREE.Vector3, camUp: THREE.Vector3): void;
   getHudSnapshot(): HudSnapshot;

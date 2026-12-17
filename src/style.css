@@ -1229,6 +1229,13 @@ body,
   border: 1px solid rgba(250, 240, 214, 0.3);
 }
 
+a.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 /* Lab Mutasi Grid */
 .lab-dna-balance {
   display: inline-block;

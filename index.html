@@ -6,6 +6,18 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
+    <meta
+      name="description"
+      content="KECOAKAZE: Teror dari Udara — game stealth-action comedy 3D di browser. Jadi kecoa, merayap 360°, sabotase dapur Ibu, dan kabur sebelum kena sapu!"
+    />
+    <meta name="theme-color" content="#282520" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="KECOAKAZE: Teror dari Udara" />
+    <meta
+      property="og:description"
+      content="Jadi kecoa. Teror satu rumah. Kabur sebelum kena sapu. Demo 2 bab, main langsung di browser."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>KECOAKAZE: Teror dari Udara</title>
   </head>
   <body>
@@ -182,9 +194,17 @@
         <div class="hud-card modal-card start-card">
           <div class="start-topbar">
             <div id="start-save-summary" class="save-summary-pill">MUTATION DNA: 0</div>
+            <div class="save-summary-pill" title="Versi demo">DEMO v0.1.0</div>
             <div class="start-topbar-btns">
               <button id="btn-start-lab" class="secondary-btn small-btn" type="button">🧬 LAB MUTASI</button>
               <button id="btn-start-settings" class="secondary-btn small-btn" type="button">⚙ PENGATURAN</button>
+              <a
+                class="secondary-btn small-btn"
+                href="https://github.com/Lukmanisme/kecoakaze-web/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+                >💬 FEEDBACK</a
+              >
             </div>
           </div>
 
@@ -204,7 +224,7 @@
             <button id="btn-select-bab2" class="stage-tab" type="button">
               <div class="stage-tab-head">
                 <span class="stage-tab-kicker">BAB 02</span>
-                <span id="bab2-status-tag" class="stage-status-tag">MODE UJI COBA</span>
+                <span id="bab2-status-tag" class="stage-status-tag">DEMO</span>
               </div>
               <div class="stage-tab-name">Kamar Si Gamer</div>
               <div id="bab2-best-stars" class="stage-tab-stars">☆ ☆ ☆</div>
@@ -341,6 +361,13 @@
             <button id="btn-next-bab2" class="primary-btn" type="button">LANJUT BAB 02: KAMAR SI GAMER ▶</button>
             <button id="btn-restart" class="secondary-btn" type="button">MAIN LAGI</button>
             <button id="btn-result-lab" class="secondary-btn" type="button">🧬 LAB MUTASI</button>
+            <a
+              class="secondary-btn"
+              href="https://github.com/Lukmanisme/kecoakaze-web/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              >💬 KASIH FEEDBACK</a
+            >
             <button id="btn-result-menu" class="secondary-btn" type="button">KEMBALI KE MENU</button>
           </div>
         </div>
@@ -365,10 +392,10 @@
           <div class="card-kicker" style="color: #ff6e5c">TERTANGKAP!</div>
           <h2 class="modal-title">TERKENA SERANGAN!</h2>
           <p id="caught-reason" class="modal-desc">
-            Semua progres stage di-reset ke awal!
+            Tenang, progres objektif yang sudah selesai tetap tersimpan.
           </p>
           <div class="modal-actions">
-            <button id="btn-retry" class="primary-btn" type="button">COBA LAGI</button>
+            <button id="btn-retry" class="primary-btn" type="button">LANJUT DARI CHECKPOINT</button>
             <button id="btn-caught-menu" class="secondary-btn" type="button">KEMBALI KE MENU</button>
           </div>
         </div>
