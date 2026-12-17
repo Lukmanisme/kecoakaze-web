@@ -92,15 +92,17 @@ export class KitchenStageManager implements StageController {
     this.ibu.applyStats(stats);
   }
 
-  public resetStage(): void {
+  public resetStage(keepProgress = false): void {
     this.applyUpgrades();
-    this.gauge = 0;
-    this.gaugeActive = false;
-    this.stars = [false, false, false];
+    if (!keepProgress) {
+      this.gauge = 0;
+      this.gaugeActive = false;
+      this.stars = [false, false, false];
+      this.runBonusDna = 0;
+    }
     this.isFinaleActive = false;
     this.isStageCleared = false;
     this.finaleTimer = 0;
-    this.runBonusDna = 0;
     this.activeHidingSpot = null;
     this.nearbyProp = null;
 
@@ -110,11 +112,19 @@ export class KitchenStageManager implements StageController {
     this.cam.reset(this.level.kokoSpawn);
 
     for (const p of this.level.interactiveProps) {
-      p.isRuined = false;
-      p.isDiscovered = false;
-      p.currentProgress = 0;
-      p.ruinedVisual.visible = false;
-      for (const obj of p.pristineObjects) obj.visible = true;
+      if (keepProgress && p.isRuined) {
+        // Checkpoint: sabotage yang sudah selesai tetap rusak.
+        // Kalau belum ditemukan Ibu, dia akan menemukannya lagi di stasiunnya.
+        p.currentProgress = p.requiredHoldDuration;
+        p.ruinedVisual.visible = true;
+        for (const obj of p.pristineObjects) obj.visible = false;
+      } else {
+        p.isRuined = false;
+        p.isDiscovered = false;
+        p.currentProgress = 0;
+        p.ruinedVisual.visible = false;
+        for (const obj of p.pristineObjects) obj.visible = true;
+      }
     }
 
     for (const h of this.level.hidingSpots) {
@@ -122,7 +132,9 @@ export class KitchenStageManager implements StageController {
     }
 
     this.callbacks.onStoryMessage(
-      'BAB 01 / DAPUR HURU-HARA — Sabotase 3 target & sembunyi!',
+      keepProgress
+        ? 'CHECKPOINT — Objektif yang sudah selesai tetap aman. Lanjut sabotase berikutnya!'
+        : 'BAB 01 / DAPUR HURU-HARA — Sabotase 3 target & sembunyi!',
       2.5
     );
   }
@@ -420,6 +432,7 @@ export class KitchenStageManager implements StageController {
     } else if (this.isFinaleActive) {
       objectiveTitle = 'FINALE / DAPUR HURU-HARA';
       shortObjectiveTitle = 'FINALE · Kabur!';
+      objectiveHint = 'IBU MENGAMUK! Terbang menjauh & bertahan sampai dia menyerah!';
     }
 
     let threatStatus = 'IBU SIBUK / JAGA JARAK';

@@ -28,7 +28,7 @@ export class RgbLightingSystem {
     private readonly sound: ProceduralAudioEngine,
     private readonly vfx: VFXManager
   ) {
-    this.ambientLight = new THREE.HemisphereLight(0x6e78c8, 0x1c1c2a, 0.85);
+    this.ambientLight = new THREE.HemisphereLight(0x8b96e8, 0x2c2c40, 1.15);
     scene.add(this.ambientLight);
 
     this.rgbDeskLight = new THREE.PointLight(0x7c4dff, 2.0, 26, 1.3);
@@ -124,13 +124,13 @@ export class RgbLightingSystem {
   private applyColors(primary: number, secondary: number, deskIntensity: number): void {
     this.currentPrimaryHex = primary;
     this.currentSecondaryHex = secondary;
-    this.ambientLight.intensity = 0.92;
+    this.ambientLight.intensity = 1.28;
     this.rgbDeskLight.color.setHex(primary);
     this.rgbDeskLight.intensity = deskIntensity;
     this.pcLight.color.setHex(secondary);
-    this.pcLight.intensity = 1.6;
+    this.pcLight.intensity = 1.9;
     this.monitorLight.color.setHex(primary);
-    this.monitorLight.intensity = 1.85;
+    this.monitorLight.intensity = 2.15;
     this.setLedColor(primary);
     this.vfx.syncRgbGlow(primary, secondary, this.mood);
   }
