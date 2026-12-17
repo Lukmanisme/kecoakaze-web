@@ -6,6 +6,7 @@ export interface GameSettings {
   cameraSensitivity: number;
   invertY: boolean;
   mobileAutoFollow: boolean;
+  comfortMode: boolean;
   masterVolume: number;
   isMuted: boolean;
   graphicsQuality: QualityMode;
@@ -18,6 +19,7 @@ function defaultSettings(): GameSettings {
     cameraSensitivity: 1.0,
     invertY: false,
     mobileAutoFollow: true,
+    comfortMode: true,
     masterVolume: 0.8,
     isMuted: false,
     graphicsQuality: 'AUTO',
@@ -57,6 +59,7 @@ export class SettingsManager {
       this.cam.setSensitivity(this.data.cameraSensitivity);
       this.cam.setInvertY(this.data.invertY);
       this.cam.setAutoFollow(this.data.mobileAutoFollow);
+      this.cam.setComfortMode(this.data.comfortMode);
     }
     if (this.audio) {
       this.audio.setVolume(this.data.masterVolume);
@@ -85,6 +88,13 @@ export class SettingsManager {
   public setMobileAutoFollow(enabled: boolean): void {
     this.data.mobileAutoFollow = enabled;
     this.cam?.setAutoFollow(enabled);
+    this.persist();
+    this.onUiSync?.();
+  }
+
+  public setComfortMode(enabled: boolean): void {
+    this.data.comfortMode = enabled;
+    this.cam?.setComfortMode(enabled);
     this.persist();
     this.onUiSync?.();
   }
@@ -135,6 +145,7 @@ export class SettingsManager {
         invertY: typeof p.invertY === 'boolean' ? p.invertY : def.invertY,
         mobileAutoFollow:
           typeof p.mobileAutoFollow === 'boolean' ? p.mobileAutoFollow : def.mobileAutoFollow,
+        comfortMode: typeof p.comfortMode === 'boolean' ? p.comfortMode : def.comfortMode,
         masterVolume:
           typeof p.masterVolume === 'number' && !Number.isNaN(p.masterVolume)
             ? Math.max(0, Math.min(1, p.masterVolume))

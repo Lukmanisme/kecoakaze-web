@@ -15,6 +15,8 @@ export class SurfaceAlignedCamera {
   private sensitivity = 1.0;
   private invertY = false;
   private autoFollow = true;
+  private comfortMode = true;
+  private shakeTime = 0;
   private menuOrbitMode = true;
   private menuOrbitAngle = 0.45;
 
@@ -78,6 +80,10 @@ export class SurfaceAlignedCamera {
     this.autoFollow = enabled;
   }
 
+  public setComfortMode(enabled: boolean): void {
+    this.comfortMode = enabled;
+  }
+
   public setMenuOrbit(enabled: boolean): void {
     if (this.menuOrbitMode === enabled) return;
     this.menuOrbitMode = enabled;
@@ -99,7 +105,7 @@ export class SurfaceAlignedCamera {
       this.recenterTimer = 0;
     }
     const baseSens = this.isPointerLocked ? 0.0036 : 0.0065;
-    const sens = baseSens * this.sensitivity;
+    const sens = baseSens * this.sensitivity * (this.comfortMode ? 0.75 : 1);
     const ySign = this.invertY ? -1 : 1;
     this.orbitYaw -= dx * sens;
     this.orbitPitch = THREE.MathUtils.clamp(
@@ -165,14 +171,14 @@ export class SurfaceAlignedCamera {
       return;
     }
 
-    const targetFov = combatWideFov ? 72 : this.defaultFov;
+    const targetFov = combatWideFov && !this.comfortMode ? 72 : this.defaultFov;
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 4));
       this.camera.updateProjectionMatrix();
     }
 
     this.smoothedSurfaceUp
-      .lerp(surfaceNormal, Math.min(1, dt / 0.32))
+      .lerp(surfaceNormal, Math.min(1, dt / (this.comfortMode ? 0.65 : 0.32)))
       .normalize();
 
     const targetForward = new THREE.Vector3(0, 0, 1).applyQuaternion(targetQuat);
@@ -181,15 +187,16 @@ export class SurfaceAlignedCamera {
       forwardOnPlane.set(0, 0, 1);
     }
     forwardOnPlane.normalize();
-    this.smoothedForward.lerp(forwardOnPlane, Math.min(1, dt / 0.3)).normalize();
+    this.smoothedForward.lerp(forwardOnPlane, Math.min(1, dt / (this.comfortMode ? 0.55 : 0.3))).normalize();
 
     const moved = targetPos.distanceToSquared(this.lastTargetPos) > 0.0002;
     this.lastTargetPos.copy(targetPos);
     if (this.autoFollow && !this.isSwiping && !this.isPointerLocked && moved) {
       this.recenterTimer += dt;
-      if (this.recenterTimer >= 0.85) {
-        this.orbitYaw = THREE.MathUtils.lerp(this.orbitYaw, 0, Math.min(1, dt * 2.1));
-        this.orbitPitch = THREE.MathUtils.lerp(this.orbitPitch, 0.22, Math.min(1, dt * 2.1));
+      if (this.recenterTimer >= (this.comfortMode ? 1.6 : 0.85)) {
+        const recenterRate = this.comfortMode ? 1.2 : 2.1;
+        this.orbitYaw = THREE.MathUtils.lerp(this.orbitYaw, 0, Math.min(1, dt * recenterRate));
+        this.orbitPitch = THREE.MathUtils.lerp(this.orbitPitch, 0.22, Math.min(1, dt * recenterRate));
       }
     } else if (!moved) {
       this.recenterTimer = 0;
@@ -203,7 +210,7 @@ export class SurfaceAlignedCamera {
     const pitchQ = new THREE.Quaternion().setFromAxisAngle(camRight, -this.orbitPitch);
     const backDir = lookDir.clone().negate().applyQuaternion(pitchQ).normalize();
 
-    const maxFollowDist = 2.45;
+    const maxFollowDist = this.comfortMode ? 3.0 : 2.45;
     const pivot = targetPos.clone().addScaledVector(this.smoothedSurfaceUp, 0.42);
 
     let safeDist = maxFollowDist;
@@ -243,14 +250,32 @@ export class SurfaceAlignedCamera {
 
     if (this.shakeTimer > 0) {
       this.shakeTimer -= dt;
-      desiredPos.x += (Math.random() - 0.5) * this.shakeIntensity;
-      desiredPos.y += (Math.random() - 0.5) * this.shakeIntensity;
-      desiredPos.z += (Math.random() - 0.5) * this.shakeIntensity;
+      this.shakeTime += dt;
+      const amp = this.shakeIntensity * (this.comfortMode ? 0.25 : 1);
+      if (this.comfortMode) {
+        // Smooth low-frequency sway instead of per-frame random jitter
+        desiredPos.x += Math.sin(this.shakeTime * 31) * amp * 0.5;
+        desiredPos.y += Math.sin(this.shakeTime * 27 + 1.3) * amp * 0.5;
+        desiredPos.z += Math.cos(this.shakeTime * 29 + 0.7) * amp * 0.5;
+      } else {
+        desiredPos.x += (Math.random() - 0.5) * amp;
+        desiredPos.y += (Math.random() - 0.5) * amp;
+        desiredPos.z += (Math.random() - 0.5) * amp;
+      }
       if (this.shakeTimer <= 0) this.shakeIntensity = 0;
     }
 
-    this.camera.position.lerp(desiredPos, Math.min(1, dt * 18));
-    this.camera.up.copy(this.smoothedSurfaceUp);
+    this.camera.position.lerp(desiredPos, Math.min(1, dt * (this.comfortMode ? 9 : 18)));
+    if (this.comfortMode) {
+      // Partial horizon stabilization: roll only ~45% toward the surface
+      // orientation so the world never fully tips over on walls/ceiling.
+      const worldUp = new THREE.Vector3(0, 1, 0);
+      const rollQ = new THREE.Quaternion().setFromUnitVectors(worldUp, this.smoothedSurfaceUp);
+      const partialQ = new THREE.Quaternion().slerp(rollQ, 0.45);
+      this.camera.up.copy(worldUp).applyQuaternion(partialQ).normalize();
+    } else {
+      this.camera.up.copy(this.smoothedSurfaceUp);
+    }
     this.camera.lookAt(pivot.clone().addScaledVector(lookDir, 0.8));
   }
 }

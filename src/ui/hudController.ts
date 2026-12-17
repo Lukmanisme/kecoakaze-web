@@ -123,6 +123,8 @@ export class HUDController {
   private readonly setSensVal = document.getElementById('set-sens-val')!;
   private readonly setInvertYBtn = document.getElementById('set-invert-y')!;
   private readonly setAutoFollowBtn = document.getElementById('set-autofollow')!;
+  private readonly setComfortBtn = document.getElementById('set-comfort')!;
+  private readonly comfortDot = document.getElementById('comfort-dot')!;
   private readonly setVolInput = document.getElementById('set-vol') as HTMLInputElement;
   private readonly setVolVal = document.getElementById('set-vol-val')!;
   private readonly setMuteBtn = document.getElementById('set-mute')!;
@@ -362,6 +364,9 @@ export class HUDController {
     this.setAutoFollowBtn.addEventListener('click', () => {
       bridge.settings.setMobileAutoFollow(!bridge.settings.settings.mobileAutoFollow);
     });
+    this.setComfortBtn.addEventListener('click', () => {
+      bridge.settings.setComfortMode(!bridge.settings.settings.comfortMode);
+    });
     this.setVolInput.addEventListener('input', () => {
       const vol = parseInt(this.setVolInput.value, 10) / 100;
       bridge.settings.setMasterVolume(vol);
@@ -496,6 +501,10 @@ export class HUDController {
 
     this.setAutoFollowBtn.textContent = s.mobileAutoFollow ? 'ON' : 'OFF';
     this.setAutoFollowBtn.classList.toggle('active', s.mobileAutoFollow);
+
+    this.setComfortBtn.textContent = s.comfortMode ? 'ON' : 'OFF';
+    this.setComfortBtn.classList.toggle('active', s.comfortMode);
+    this.comfortDot.classList.toggle('hidden', !s.comfortMode);
 
     const volPct = Math.round(s.masterVolume * 100);
     this.setVolInput.value = String(volPct);

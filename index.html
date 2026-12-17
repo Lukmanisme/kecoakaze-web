@@ -59,6 +59,7 @@
 
       <!-- Main HUD (Minimalist & Zero Character Obstruction) -->
       <div id="hud-layer" class="hud-layer hidden">
+        <div id="comfort-dot" class="comfort-dot" aria-hidden="true"></div>
         <div class="hud-top-stack">
           <div class="hud-top-bar">
             <!-- Top Left: Objective Card -->
@@ -306,6 +307,14 @@
                 <div class="setting-sub">Kamera perlahan mengikuti arah gerak</div>
               </div>
               <button id="set-autofollow" class="toggle-pill active" type="button">ON</button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-name">Mode Nyaman (Anti-Pusing)</div>
+                <div class="setting-sub">Horizon stabil, kamera lebih lembut, FOV &amp; getaran dikunci</div>
+              </div>
+              <button id="set-comfort" class="toggle-pill active" type="button">ON</button>
             </div>
 
             <div class="setting-row">
