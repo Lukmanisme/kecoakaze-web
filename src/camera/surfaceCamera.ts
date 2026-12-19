@@ -19,6 +19,8 @@ export class SurfaceAlignedCamera {
   private shakeTime = 0;
   private menuOrbitMode = true;
   private menuOrbitAngle = 0.45;
+  private menuSnapPending = true;
+  private snapToFollowPending = false;
 
   private shakeTimer = 0;
   private shakeIntensity = 0;
@@ -91,6 +93,10 @@ export class SurfaceAlignedCamera {
       this.orbitYaw = 0;
       this.orbitPitch = 0.22;
       this.recenterTimer = 0;
+      // Kamera menu sekarang shot lebar staged; pas misi mulai langsung
+      // snap ke kamera gameplay biar nggak ada swoop melintasi ruangan
+      // (bikin pusing, apalagi buat pemain Mode Nyaman).
+      this.snapToFollowPending = true;
     }
   }
 
@@ -141,33 +147,43 @@ export class SurfaceAlignedCamera {
     combatWideFov = false
   ): void {
     if (this.menuOrbitMode) {
-      this.menuOrbitAngle += dt * 0.24;
-      const orbitDist = 2.15;
-      const pivot = targetPos.clone().add(new THREE.Vector3(0, 0.34, 0));
-      const dir = new THREE.Vector3(
-        Math.sin(this.menuOrbitAngle),
-        0.38,
-        Math.cos(this.menuOrbitAngle)
-      ).normalize();
+      // Backdrop menu staged: shot lebar dari sisi depan ruangan ke dinding
+      // belakang (counter/kulkas/poster di Bab 01, meja gaming/kasur di
+      // Bab 02), bukan orbit dekat mengelilingi Koko di pojok spawn yang
+      // isinya cuma dinding kosong. Panel menu menutup tengah layar, jadi
+      // komposisinya memang diarahkan supaya furnitur rame jatuh di margin
+      // kiri-kanan panel. Geraknya cuma sway lateral pelan (parallax halus),
+      // nggak muter 360° yang kadang menghadap dinding polos.
+      this.menuOrbitAngle += dt * 0.11;
+      const sway = Math.sin(this.menuOrbitAngle);
+      const m = this.bounds.halfW / 4; // 1 meter dalam unit game (halfW = 4m)
+      const desired = new THREE.Vector3(
+        (0.55 + sway * 0.35) * m,
+        1.78 * m,
+        -2.85 * m
+      );
+      const lookTarget = new THREE.Vector3(-0.25 * m, 1.02 * m, 2.9 * m);
 
-      let safeDist = orbitDist;
-      this.raycaster.set(pivot, dir);
-      this.raycaster.near = 0;
-      this.raycaster.far = orbitDist + 0.1;
-      const hits = this.raycaster.intersectObjects(this.obstacles, false);
-      if (hits.length > 0) {
-        safeDist = Math.max(0.55, hits[0].distance - this.sphereRadius);
-      }
-
-      const desired = pivot.clone().addScaledVector(dir, safeDist);
       const pad = 0.25;
       desired.x = THREE.MathUtils.clamp(desired.x, -this.bounds.halfW + pad, this.bounds.halfW - pad);
       desired.z = THREE.MathUtils.clamp(desired.z, -this.bounds.halfD + pad, this.bounds.halfD - pad);
       desired.y = THREE.MathUtils.clamp(desired.y, 0.28, this.bounds.height - pad);
 
-      this.camera.position.lerp(desired, Math.min(1, dt * 4));
+      // FOV sedikit lebih sempit dari gameplay (62) biar furnitur di margin
+      // panel kelihatan lebih besar; dibalikin pas misi mulai.
+      if (Math.abs(this.camera.fov - 52) > 0.05) {
+        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 52, Math.min(1, dt * 4));
+        this.camera.updateProjectionMatrix();
+      }
+
+      if (this.menuSnapPending) {
+        this.camera.position.copy(desired);
+        this.menuSnapPending = false;
+      } else {
+        this.camera.position.lerp(desired, Math.min(1, dt * 4));
+      }
       this.camera.up.set(0, 1, 0);
-      this.camera.lookAt(pivot);
+      this.camera.lookAt(lookTarget);
       return;
     }
 
@@ -265,7 +281,13 @@ export class SurfaceAlignedCamera {
       if (this.shakeTimer <= 0) this.shakeIntensity = 0;
     }
 
-    this.camera.position.lerp(desiredPos, Math.min(1, dt * (this.comfortMode ? 9 : 18)));
+    if (this.snapToFollowPending) {
+      this.camera.position.copy(desiredPos);
+      this.currentFollowDist = safeDist;
+      this.snapToFollowPending = false;
+    } else {
+      this.camera.position.lerp(desiredPos, Math.min(1, dt * (this.comfortMode ? 9 : 18)));
+    }
     if (this.comfortMode) {
       // Partial horizon stabilization: roll only ~45% toward the surface
       // orientation so the world never fully tips over on walls/ceiling.

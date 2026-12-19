@@ -8,6 +8,7 @@ import {
 import { PropBuildContext, addBox, addCyl, addSph } from './kitchenProps';
 import { OscillatingFan } from './oscillatingFan';
 import { RgbLightingSystem } from './rgbLighting';
+import { buildGamerDetailPack } from './gamerDetailPack';
 import { ProceduralAudioEngine } from '../audio/ProceduralAudioEngine';
 import { VFXManager } from '../vfx/VFXManager';
 import { ProceduralTextures } from '../graphics/ProceduralTextures';
@@ -311,6 +312,10 @@ export function buildGamerRoomLevel(
     vfx
   );
   vfx.attachRgbGlowRig(root, deskCenterPos, pcCenterPos, monitorCenterPos);
+
+  // Detail pack visual-only (poster, karpet, kardus berlabel, kabel,
+  // kaleng/botol, figurine, rak, contact shadow) — tanpa collider/gameplay.
+  root.add(buildGamerDetailPack(textures));
 
   // 8. 3 Target Sabotase Bab 02
   const interactiveProps = createBab2Targets(

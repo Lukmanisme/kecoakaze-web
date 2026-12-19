@@ -33,6 +33,7 @@ import {
   buildMejaMakan,
   buildSapuPengki,
   buildTempatSampah,
+  buildKitchenDetailPack,
   buildWastafel,
   createKitchenMaterials,
 } from './kitchenProps';
@@ -314,6 +315,10 @@ export function buildKitchenLevel(
   place(buildTempatSampah(mats, ctx), [-3.6, 0, -2.65]);
   place(buildEmberGayung(mats, ctx), [-3.55, 0, -1.88], 25);
   place(buildSapuPengki(mats, ctx), [-3.75, 0, -3.02], 18);
+
+  // Detail pack visual-only (keset, sandal, kardus berlabel, botol, lap,
+  // stiker kulkas, poster, contact shadow) — tanpa collider/gameplay.
+  propRoot.add(buildKitchenDetailPack(mats));
 
   const interactiveProps = createInteractiveProps(root, textures, goMejaDapur, goKompor, goMejaMakan);
   const hidingSpots = createHidingSpots(root, counterZ, doorX, halfD);

@@ -1611,3 +1611,639 @@ export function buildJalusi(m: KitchenMaterialSet, ctx: PropBuildContext, widthM
   }
   return root;
 }
+
+// ---------------------------------------------------------------------------
+// Detail pack Bab 01 (visual-only): clutter storytelling dapur Indonesia.
+// Semua collider:false, tidak mengubah gameplay/stations/hiding spots.
+// Koordinat absolut ruangan dalam meter (x: -4..4, z: -3.25..3.25,
+// counter di dinding +Z, muka counter z ~= 2.63, lantai y = 0).
+// ---------------------------------------------------------------------------
+
+function canvasTexture(
+  w: number,
+  h: number,
+  draw: (g: CanvasRenderingContext2D, w: number, h: number) => void
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d')!;
+  draw(g, w, h);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function labelTexture(
+  title: string,
+  sub: string,
+  bg: string,
+  fg: string,
+  accent: string
+): THREE.CanvasTexture {
+  return canvasTexture(512, 320, (g, w, h) => {
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = accent;
+    g.fillRect(0, 0, w, 34);
+    g.fillRect(0, h - 34, w, 34);
+    g.strokeStyle = accent;
+    g.lineWidth = 6;
+    g.strokeRect(14, 48, w - 28, h - 96);
+    g.fillStyle = fg;
+    g.textAlign = 'center';
+    g.font = '900 74px system-ui, sans-serif';
+    const words = title.split(' ');
+    if (words.length > 1 && title.length > 9) {
+      g.fillText(words[0], w / 2, 148);
+      g.fillText(words.slice(1).join(' '), w / 2, 228);
+    } else {
+      g.fillText(title, w / 2, 190);
+    }
+    g.font = '700 34px system-ui, sans-serif';
+    g.fillStyle = accent;
+    g.fillText(sub, w / 2, 278);
+  });
+}
+
+function kesetTexture(base: string, motif: string, accent: string): THREE.CanvasTexture {
+  return canvasTexture(512, 256, (g, w, h) => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = accent;
+    g.lineWidth = 14;
+    g.strokeRect(16, 16, w - 32, h - 32);
+    g.lineWidth = 5;
+    g.strokeRect(44, 44, w - 88, h - 88);
+    g.fillStyle = motif;
+    for (let i = 0; i < 6; i++) {
+      const cx = 78 + i * 72;
+      const cy = h / 2;
+      g.beginPath();
+      g.moveTo(cx, cy - 52);
+      g.lineTo(cx + 34, cy);
+      g.lineTo(cx, cy + 52);
+      g.lineTo(cx - 34, cy);
+      g.closePath();
+      g.fill();
+      g.fillStyle = accent;
+      g.beginPath();
+      g.arc(cx, cy, 11, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = motif;
+    }
+    // serat kasar: garis-garis tipis acak deterministik
+    g.globalAlpha = 0.14;
+    g.strokeStyle = '#000000';
+    g.lineWidth = 2;
+    for (let i = 0; i < 90; i++) {
+      const x = (i * 53) % w;
+      const y = (i * 97) % h;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + 18, y + 3);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  });
+}
+
+function kardusTexture(title: string, sub: string, stripe: string): THREE.CanvasTexture {
+  return canvasTexture(512, 384, (g, w, h) => {
+    g.fillStyle = '#c79f6b';
+    g.fillRect(0, 0, w, h);
+    g.globalAlpha = 0.16;
+    g.fillStyle = '#8a6a3e';
+    for (let i = 0; i < 40; i++) g.fillRect((i * 71) % w, (i * 113) % h, 46, 5);
+    g.globalAlpha = 1;
+    g.fillStyle = stripe;
+    g.fillRect(0, 36, w, 92);
+    g.fillStyle = '#fff7e8';
+    g.textAlign = 'center';
+    g.font = '900 64px system-ui, sans-serif';
+    g.fillText(title, w / 2, 102);
+    g.fillStyle = '#5a3d1e';
+    g.font = '800 40px system-ui, sans-serif';
+    g.fillText(sub, w / 2, 192);
+    // mangkok mie sederhana
+    g.strokeStyle = '#5a3d1e';
+    g.lineWidth = 9;
+    g.beginPath();
+    g.arc(w / 2, 238, 58, 0.15 * Math.PI, 0.85 * Math.PI);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(w / 2 - 66, 252);
+    g.lineTo(w / 2 + 66, 252);
+    g.stroke();
+    g.strokeStyle = stripe;
+    g.lineWidth = 7;
+    for (let i = -1; i <= 1; i++) {
+      g.beginPath();
+      g.moveTo(w / 2 + i * 30, 248);
+      g.quadraticCurveTo(w / 2 + i * 30 + 12, 222, w / 2 + i * 30, 202);
+      g.stroke();
+    }
+    g.fillStyle = '#5a3d1e';
+    g.font = '700 30px system-ui, sans-serif';
+    g.fillText('JANGAN DIBANTING ↑↑', w / 2, 348);
+  });
+}
+
+const softShadowTex = (): THREE.CanvasTexture =>
+  canvasTexture(256, 256, (g, w, h) => {
+    const grad = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
+    grad.addColorStop(0, 'rgba(20,14,8,0.85)');
+    grad.addColorStop(0.65, 'rgba(20,14,8,0.4)');
+    grad.addColorStop(1, 'rgba(20,14,8,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+  });
+
+function contactShadow(
+  root: THREE.Group,
+  name: string,
+  x: number,
+  z: number,
+  wM: number,
+  dM: number,
+  opacity: number,
+  tex: THREE.Texture
+): void {
+  const geo = new THREE.PlaneGeometry(wM * S, dM * S);
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+    })
+  );
+  mesh.name = name;
+  mesh.position.set(x * S, 0.004 * S, z * S);
+  mesh.renderOrder = 1;
+  mesh.raycast = () => {};
+  root.add(mesh);
+}
+
+function flatPlane(
+  root: THREE.Group,
+  name: string,
+  centerM: [number, number, number],
+  wM: number,
+  hM: number,
+  mat: THREE.Material,
+  yawDeg = 180
+): THREE.Mesh {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wM * S, hM * S), mat);
+  mesh.name = name;
+  mesh.position.set(centerM[0] * S, centerM[1] * S, centerM[2] * S);
+  mesh.rotation.y = THREE.MathUtils.degToRad(yawDeg);
+  mesh.receiveShadow = true;
+  mesh.raycast = () => {};
+  root.add(mesh);
+  return mesh;
+}
+
+function buildSandal(
+  root: THREE.Group,
+  name: string,
+  x: number,
+  z: number,
+  yawDeg: number,
+  soleColor: number,
+  strapColor: number
+): void {
+  const sandal = new THREE.Group();
+  sandal.name = name;
+  sandal.position.set(x * S, 0, z * S);
+  sandal.rotation.y = THREE.MathUtils.degToRad(yawDeg);
+  root.add(sandal);
+
+  const soleMat = new THREE.MeshStandardMaterial({ color: soleColor, roughness: 0.82 });
+  const strapMat = new THREE.MeshStandardMaterial({ color: strapColor, roughness: 0.55 });
+  // sol teardrop: lebar di depan (jari), menyempit di tumit
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.135 * S);
+  shape.quadraticCurveTo(0.058 * S, 0.13 * S, 0.055 * S, 0.05 * S);
+  shape.quadraticCurveTo(0.05 * S, -0.06 * S, 0.036 * S, -0.125 * S);
+  shape.quadraticCurveTo(0, -0.145 * S, -0.036 * S, -0.125 * S);
+  shape.quadraticCurveTo(-0.05 * S, -0.06 * S, -0.055 * S, 0.05 * S);
+  shape.quadraticCurveTo(-0.058 * S, 0.13 * S, 0, 0.135 * S);
+  const soleGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.02 * S,
+    bevelEnabled: true,
+    bevelThickness: 0.004 * S,
+    bevelSize: 0.004 * S,
+    bevelSegments: 1,
+  });
+  soleGeo.rotateX(-Math.PI / 2);
+  const sole = new THREE.Mesh(soleGeo, soleMat);
+  sole.name = `${name}_Sol`;
+  sole.position.y = 0.026 * S;
+  sole.castShadow = true;
+  sole.receiveShadow = true;
+  sole.raycast = () => {};
+  sandal.add(sole);
+
+  // tali jepit bentuk V dari dua tabung miring + tiang tengah
+  for (const side of [-1, 1]) {
+    const strap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.009 * S, 0.009 * S, 0.115 * S, 8),
+      strapMat
+    );
+    strap.name = `${name}_Tali`;
+    strap.position.set(side * 0.026 * S, 0.052 * S, -0.062 * S);
+    strap.rotation.set(THREE.MathUtils.degToRad(52), 0, THREE.MathUtils.degToRad(side * 38));
+    strap.castShadow = true;
+    strap.raycast = () => {};
+    sandal.add(strap);
+  }
+  const post = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.008 * S, 0.008 * S, 0.045 * S, 8),
+    strapMat
+  );
+  post.name = `${name}_Jepit`;
+  post.position.set(0, 0.04 * S, -0.108 * S);
+  post.rotation.x = THREE.MathUtils.degToRad(18);
+  post.raycast = () => {};
+  sandal.add(post);
+}
+
+function buildBotol(
+  root: THREE.Group,
+  name: string,
+  x: number,
+  baseY: number,
+  z: number,
+  heightM: number,
+  radiusM: number,
+  bodyColor: number,
+  label: THREE.Texture,
+  capColor: number
+): void {
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: bodyColor,
+    roughness: 0.22,
+    metalness: 0.05,
+    envMapIntensity: 1.1,
+  });
+  const bodyH = heightM * 0.68;
+  addCyl(root, `${name}_Badan`, [x, baseY + bodyH / 2, z], radiusM * 2, bodyH, bodyMat, undefined, {
+    collider: false,
+    segments: 20,
+  });
+  // label melingkar, teks menghadap -Z (ke ruangan/kamera spawn)
+  const labelMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+      (radiusM + 0.0016) * S,
+      (radiusM + 0.0016) * S,
+      bodyH * 0.62 * S,
+      20,
+      1,
+      true
+    ),
+    new THREE.MeshStandardMaterial({ map: label, roughness: 0.6 })
+  );
+  labelMesh.name = `${name}_Label`;
+  labelMesh.position.set(x * S, (baseY + bodyH * 0.46) * S, z * S);
+  labelMesh.rotation.y = Math.PI;
+  labelMesh.raycast = () => {};
+  root.add(labelMesh);
+  // bahu + leher + tutup
+  addCyl(
+    root,
+    `${name}_Bahu`,
+    [x, baseY + bodyH + heightM * 0.07, z],
+    radiusM * 2,
+    heightM * 0.14,
+    bodyMat,
+    undefined,
+    { collider: false, segments: 20, topDiameterM: radiusM * 0.72, castShadow: false }
+  );
+  addCyl(
+    root,
+    `${name}_Leher`,
+    [x, baseY + heightM * 0.9, z],
+    radiusM * 0.72,
+    heightM * 0.12,
+    bodyMat,
+    undefined,
+    { collider: false, segments: 14, castShadow: false }
+  );
+  addCyl(
+    root,
+    `${name}_Tutup`,
+    [x, baseY + heightM * 0.985, z],
+    radiusM * 0.86,
+    heightM * 0.09,
+    new THREE.MeshStandardMaterial({ color: capColor, roughness: 0.45 }),
+    undefined,
+    { collider: false, segments: 14, castShadow: false }
+  );
+}
+
+export function buildKitchenDetailPack(m: KitchenMaterialSet): THREE.Group {
+  const root = new THREE.Group();
+  root.name = 'DetailPack_Bab01';
+  const shadowTex = softShadowTex();
+
+  // --- Contact shadow / AO palsu tipis di kaki furnitur -------------------
+  contactShadow(root, 'AO_Counter', -1.2, 2.52, 4.1, 0.5, 0.32, shadowTex);
+  contactShadow(root, 'AO_Kulkas', -3.5, 2.55, 1.0, 0.55, 0.34, shadowTex);
+  contactShadow(root, 'AO_MejaMakan', 1.6, -0.4, 1.85, 1.2, 0.3, shadowTex);
+  contactShadow(root, 'AO_Kardus', 1.45, 2.72, 1.05, 0.75, 0.38, shadowTex);
+  contactShadow(root, 'AO_DispenserGalon', 3.35, 2.7, 1.15, 0.7, 0.34, shadowTex);
+
+  // --- Keset dapur bermotif ------------------------------------------------
+  const kesetRunner = new THREE.MeshStandardMaterial({
+    map: kesetTexture('#a85b2a', '#f2e3c2', '#2e6f6a'),
+    roughness: 0.95,
+  });
+  const runner = addBox(root, 'Keset_Runner_Counter', [-1.2, 0.008, 2.18], [3.7, 0.016, 0.66], kesetRunner, undefined, {
+    collider: false,
+    castShadow: false,
+  });
+  runner.raycast = () => {};
+  const kesetKecil = new THREE.MeshStandardMaterial({
+    map: kesetTexture('#b84a32', '#f2e3c2', '#2e6f6a'),
+    roughness: 0.95,
+  });
+  const keset2 = addBox(root, 'Keset_Depan_Wastafel', [-2.15, 0.008, -0.85], [1.35, 0.016, 0.8], kesetKecil, undefined, {
+    collider: false,
+    castShadow: false,
+    eulerDeg: [0, -7, 0],
+  });
+  keset2.raycast = () => {};
+
+  // --- Sandal jepit: sepasang dekat keset, sepasang dekat pintu ------------
+  buildSandal(root, 'Sandal_Kiri', -1.58, -0.28, 168, 0x1f7a8c, 0xf2e3c2);
+  buildSandal(root, 'Sandal_Kanan', -1.4, -0.42, 196, 0x1f7a8c, 0xf2e3c2);
+  buildSandal(root, 'Sandal_Pintu_Kiri', 1.95, -2.82, 12, 0xc8552e, 0xfff7e8);
+  buildSandal(root, 'Sandal_Pintu_Kanan', 2.12, -2.86, -8, 0xc8552e, 0xfff7e8);
+  contactShadow(root, 'AO_Sandal', -1.49, -0.35, 0.55, 0.45, 0.3, shadowTex);
+
+  // --- Kardus mie instan + kardus kerupuk bertumpuk di dinding belakang ----
+  const kardusSide = m.cardboard;
+  const kardusMie = new THREE.MeshStandardMaterial({
+    map: kardusTexture('MIE INSTAN', 'RASA AYAM BAWANG • 40 BKS', '#c22e2e'),
+    roughness: 0.9,
+  });
+  const kardusBox = new THREE.Mesh(new THREE.BoxGeometry(0.64 * S, 0.44 * S, 0.46 * S), [
+    kardusSide,
+    kardusSide,
+    kardusSide,
+    kardusSide,
+    kardusSide,
+    kardusMie,
+  ]);
+  kardusBox.name = 'Kardus_MieInstan';
+  kardusBox.position.set(1.45 * S, 0.22 * S, 2.8 * S);
+  kardusBox.castShadow = true;
+  kardusBox.receiveShadow = true;
+  kardusBox.raycast = () => {};
+  root.add(kardusBox);
+  // lakban cokelat di tutup kardus
+  addBox(root, 'Kardus_Mie_Lakban', [1.45, 0.443, 2.8], [0.1, 0.006, 0.46], m.woodDark, undefined, {
+    collider: false,
+    castShadow: false,
+  });
+  const kardusKerupuk = new THREE.MeshStandardMaterial({
+    map: kardusTexture('KERUPUK', 'UDANG • SIAP GORENG', '#2e6f6a'),
+    roughness: 0.9,
+  });
+  const kardus2 = new THREE.Mesh(new THREE.BoxGeometry(0.52 * S, 0.34 * S, 0.4 * S), [
+    kardusSide,
+    kardusSide,
+    kardusSide,
+    kardusSide,
+    kardusSide,
+    kardusKerupuk,
+  ]);
+  kardus2.name = 'Kardus_Kerupuk';
+  kardus2.position.set(1.41 * S, 0.61 * S, 2.82 * S);
+  kardus2.rotation.y = THREE.MathUtils.degToRad(7);
+  kardus2.castShadow = true;
+  kardus2.receiveShadow = true;
+  kardus2.raycast = () => {};
+  root.add(kardus2);
+
+  // --- Galon cadangan di samping dispenser ---------------------------------
+  addCyl(root, 'Galon_Cadangan_Badan', [3.02, 0.24, 2.86], 0.3, 0.48, m.galon, undefined, {
+    collider: false,
+    segments: 20,
+  });
+  addCyl(root, 'Galon_Cadangan_Bahu', [3.02, 0.515, 2.86], 0.3, 0.07, m.galon, undefined, {
+    collider: false,
+    segments: 20,
+    topDiameterM: 0.13,
+    castShadow: false,
+  });
+  addCyl(root, 'Galon_Cadangan_Leher', [3.02, 0.575, 2.86], 0.11, 0.06, m.galon, undefined, {
+    collider: false,
+    segments: 14,
+    castShadow: false,
+  });
+  addCyl(
+    root,
+    'Galon_Cadangan_Tutup',
+    [3.02, 0.615, 2.86],
+    0.12,
+    0.03,
+    new THREE.MeshStandardMaterial({ color: 0x2e6fbf, roughness: 0.5 }),
+    undefined,
+    { collider: false, segments: 14, castShadow: false }
+  );
+
+  // --- Botol kecap / saus / minyak berlabel di atas counter ----------------
+  buildBotol(
+    root,
+    'Botol_KecapManis',
+    0.0,
+    0.86,
+    3.08,
+    0.31,
+    0.048,
+    0x2a1408,
+    labelTexture('KECAP MANIS', 'ASLI • 620 ml', '#fdf3d8', '#7a1f1f', '#c22e2e'),
+    0xc22e2e
+  );
+  buildBotol(
+    root,
+    'Botol_SausSambal',
+    0.17,
+    0.86,
+    3.1,
+    0.27,
+    0.04,
+    0xb02a1a,
+    labelTexture('SAUS SAMBAL', 'PEDAS NAMPOL', '#fff7e8', '#b02a1a', '#e07b24'),
+    0xe07b24
+  );
+  buildBotol(
+    root,
+    'Botol_MinyakGoreng',
+    -1.72,
+    0.86,
+    3.04,
+    0.35,
+    0.06,
+    0xe8b93e,
+    labelTexture('MINYAK GORENG', 'JERNIH • 1 LITER', '#fffbe8', '#8a6a10', '#3e9e4f'),
+    0x3e9e4f
+  );
+  // toples garam kecil dekat kompor
+  addCyl(root, 'Toples_Garam', [-0.68, 0.915, 3.12], 0.09, 0.11, m.white, undefined, {
+    collider: false,
+    segments: 16,
+  });
+  addCyl(root, 'Toples_Garam_Tutup', [-0.68, 0.978, 3.12], 0.095, 0.02, m.red, undefined, {
+    collider: false,
+    segments: 16,
+    castShadow: false,
+  });
+
+  // --- Lap gantung bergaris di muka counter --------------------------------
+  const lapTex = canvasTexture(256, 320, (g, w, h) => {
+    g.fillStyle = '#f4ead2';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2e6f6a';
+    for (let i = 0; i < 5; i++) g.fillRect(0, 26 + i * 58, w, 16);
+    g.fillStyle = '#c8552e';
+    g.fillRect(0, h - 30, w, 14);
+  });
+  const lapMat = new THREE.MeshStandardMaterial({
+    map: lapTex,
+    roughness: 0.95,
+    side: THREE.DoubleSide,
+  });
+  for (const [lapName, lapX] of [
+    ['Lap_MejaDapur', 0.44],
+    ['Lap_Wastafel', -2.02],
+  ] as Array<[string, number]>) {
+    const lapGeo = new THREE.PlaneGeometry(0.34 * S, 0.44 * S, 8, 6);
+    const pos = lapGeo.getAttribute('position') as THREE.BufferAttribute;
+    for (let v = 0; v < pos.count; v++) {
+      const vx = pos.getX(v) / S;
+      const vy = pos.getY(v) / S;
+      pos.setZ(v, Math.sin(vx * 22) * 0.012 * S * (0.22 - vy));
+    }
+    lapGeo.computeVertexNormals();
+    const lap = new THREE.Mesh(lapGeo, lapMat);
+    lap.name = lapName;
+    lap.position.set(lapX * S, 0.56 * S, 2.612 * S);
+    lap.rotation.y = Math.PI;
+    lap.castShadow = false;
+    lap.receiveShadow = true;
+    lap.raycast = () => {};
+    root.add(lap);
+    addCyl(root, `${lapName}_Gantungan`, [lapX, 0.79, 2.615], 0.018, 0.38, m.steel, undefined, {
+      collider: false,
+      eulerDeg: [0, 0, 90],
+      segments: 10,
+      castShadow: false,
+    });
+  }
+
+  // --- Stiker & magnet kulkas lebih rame -----------------------------------
+  const fridgeZ = 2.585; // muka kulkas (z 2.59) dikurangi offset anti z-fighting
+  const noteTex = canvasTexture(256, 320, (g, w, h) => {
+    g.fillStyle = '#fffdf2';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#b02a1a';
+    g.textAlign = 'center';
+    g.font = '900 40px system-ui, sans-serif';
+    g.fillText('BELANJA', w / 2, 58);
+    g.fillStyle = '#333333';
+    g.font = '700 34px system-ui, sans-serif';
+    g.textAlign = 'left';
+    ['- telur 1 kg', '- cabai rawit', '- tempe', '- kecap', '- kopi'].forEach((line, i) =>
+      g.fillText(line, 28, 122 + i * 42)
+    );
+  });
+  flatPlane(
+    root,
+    'Kulkas_NotaBelanja',
+    [-3.38, 1.32, fridgeZ],
+    0.2,
+    0.26,
+    new THREE.MeshStandardMaterial({ map: noteTex, roughness: 0.85 })
+  );
+  const fotoTex = canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#8fd0e8';
+    g.fillRect(18, 18, w - 36, h - 70);
+    g.fillStyle = '#3e9e4f';
+    g.beginPath();
+    g.arc(70, 150, 52, Math.PI, 0);
+    g.arc(160, 150, 66, Math.PI, 0);
+    g.fill();
+    g.fillStyle = '#f2c53e';
+    g.beginPath();
+    g.arc(196, 62, 26, 0, Math.PI * 2);
+    g.fill();
+  });
+  const foto = flatPlane(
+    root,
+    'Kulkas_FotoKeluarga',
+    [-3.62, 0.52, fridgeZ],
+    0.19,
+    0.19,
+    new THREE.MeshStandardMaterial({ map: fotoTex, roughness: 0.7 })
+  );
+  foto.rotation.z = THREE.MathUtils.degToRad(-5);
+  const magnetColors = [0xc22e2e, 0xf2c53e, 0x2e6fbf, 0x3e9e4f, 0xe07b24, 0x9b59b6];
+  const magnetPos: Array<[number, number]> = [
+    [-3.38, 1.48],
+    [-3.62, 0.64],
+    [-3.3, 1.02],
+    [-3.68, 1.18],
+    [-3.34, 0.34],
+    [-3.58, 1.58],
+  ];
+  magnetPos.forEach(([mx, my], i) => {
+    addCyl(
+      root,
+      `Kulkas_Magnet_${i}`,
+      [mx, my, fridgeZ - 0.004],
+      0.045,
+      0.016,
+      new THREE.MeshStandardMaterial({ color: magnetColors[i], roughness: 0.35 }),
+      undefined,
+      { collider: false, eulerDeg: [90, 0, 0], segments: 14, castShadow: false }
+    );
+  });
+
+  // --- Poster menu harian di dinding belakang yang kosong ------------------
+  const posterTex = canvasTexture(512, 640, (g, w, h) => {
+    g.fillStyle = '#fdf6e0';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#c8552e';
+    g.lineWidth = 14;
+    g.strokeRect(18, 18, w - 36, h - 36);
+    g.textAlign = 'center';
+    g.fillStyle = '#b02a1a';
+    g.font = '900 62px system-ui, sans-serif';
+    g.fillText('MENU', w / 2, 116);
+    g.fillText('HARI INI', w / 2, 186);
+    g.fillStyle = '#333333';
+    g.font = '800 52px system-ui, sans-serif';
+    ['SOP AYAM', 'TEMPE GORENG', 'SAMBAL TERASI', 'ES TEH MANIS'].forEach((line, i) =>
+      g.fillText(line, w / 2, 292 + i * 82)
+    );
+  });
+  flatPlane(
+    root,
+    'Poster_MenuHariIni',
+    [-3.985, 1.78, 1.85],
+    0.58,
+    0.72,
+    new THREE.MeshStandardMaterial({ map: posterTex, roughness: 0.85 }),
+    90
+  );
+
+  return root;
+}
