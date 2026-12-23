@@ -60,12 +60,14 @@ export class KokoRig {
     this.body.add(this.legsGroup);
     this.visual.add(this.body);
 
+    // Master style Koko Indo v1 (Periplaneta australasiae): mahoni gelap
+    // merah kehitaman, lis kuning pucat, glossy chitin terkontrol.
     const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0x5e2e1d,
-      roughness: 0.36,
-      metalness: 0.08,
-      emissive: 0x162b22,
-      emissiveIntensity: 0.3,
+      color: 0x3d1c11,
+      roughness: 0.32,
+      metalness: 0.06,
+      emissive: 0x1b362b,
+      emissiveIntensity: 0.28,
     });
     const eyeMat = new THREE.MeshStandardMaterial({
       color: 0x15110f,
@@ -79,53 +81,81 @@ export class KokoRig {
       map: createPronotumTexture(),
       roughness: 0.34,
       metalness: 0.08,
-      emissive: 0x203b30,
-      emissiveIntensity: 0.22,
+      emissive: 0x1b362b,
+      emissiveIntensity: 0.28,
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0xf2cf6b,
+      roughness: 0.38,
+      metalness: 0.04,
+      emissive: 0x1b362b,
+      emissiveIntensity: 0.28,
     });
     const wingMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: createWingTexture(),
-      roughness: 0.38,
+      roughness: 0.34,
       metalness: 0.06,
-      emissive: 0x1d342a,
-      emissiveIntensity: 0.22,
+      emissive: 0x1b362b,
+      emissiveIntensity: 0.28,
       side: THREE.DoubleSide,
     });
     const legMat = new THREE.MeshStandardMaterial({
-      color: 0xa65a35,
-      roughness: 0.45,
+      color: 0x7c4526,
+      roughness: 0.42,
       metalness: 0.04,
     });
-    this.carapaceMaterials = [bodyMat, pronotumMat, wingMat];
+    const mouthMat = new THREE.MeshStandardMaterial({
+      color: 0x1c0d07,
+      roughness: 0.5,
+      metalness: 0.02,
+    });
+    const eyeHighlightMat = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
+    this.carapaceMaterials = [bodyMat, pronotumMat, wingMat, trimMat];
 
     // Abdomen & Thorax & Head (Three.js +Z forward)
-    const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), bodyMat);
-    abdomen.scale.set(1.0, 0.45, 2.28);
+    const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 16), bodyMat);
+    abdomen.scale.set(1.04, 0.47, 2.24);
     abdomen.position.set(0, 0.12, -0.2);
     abdomen.castShadow = true;
     this.carapaceGroup.add(abdomen);
 
-    const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), bodyMat);
-    thorax.scale.set(1.05, 0.56, 1.02);
+    const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.16, 22, 16), bodyMat);
+    thorax.scale.set(1.08, 0.58, 1.02);
     thorax.position.set(0, 0.12, 0.27);
     thorax.castShadow = true;
     this.carapaceGroup.add(thorax);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), bodyMat);
-    head.scale.set(1.05, 0.9, 0.72);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 22, 16), bodyMat);
+    head.scale.set(1.08, 0.92, 0.74);
     head.position.set(0, 0.13, 0.555);
     head.rotation.x = THREE.MathUtils.degToRad(50);
     head.castShadow = true;
     this.carapaceGroup.add(head);
 
-    // Eyes
+    // Eyes: almond gelap dengan highlight kecil, ekspresif tapi tidak maskot.
     for (const side of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
-      eye.scale.set(0.85, 1.25, 1.8);
-      eye.position.set(side * 0.088, 0.16, 0.56);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), eyeMat);
+      eye.scale.set(0.82, 1.28, 1.72);
+      eye.position.set(side * 0.09, 0.163, 0.562);
       eye.rotation.set(THREE.MathUtils.degToRad(30), THREE.MathUtils.degToRad(side * 20), 0);
       this.carapaceGroup.add(eye);
+
+      const highlight = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 10, 8), eyeHighlightMat);
+      highlight.scale.set(0.75, 1.15, 0.45);
+      highlight.position.set(side * 0.113, 0.19, 0.62);
+      this.carapaceGroup.add(highlight);
     }
+
+    // Seringai tipis asimetris khas Koko; garis mulut saja, tanpa gigi manusia.
+    const smirk = new THREE.Mesh(
+      new THREE.TorusGeometry(0.027, 0.0032, 6, 20, Math.PI * 0.8),
+      mouthMat
+    );
+    smirk.position.set(0.014, 0.117, 0.618);
+    smirk.scale.set(1, 0.58, 1);
+    smirk.rotation.set(THREE.MathUtils.degToRad(-24), 0, Math.PI * 1.12);
+    this.carapaceGroup.add(smirk);
 
     // Cerci (tail spikes)
     for (const side of [-1, 1]) {
@@ -135,13 +165,22 @@ export class KokoRig {
       this.carapaceGroup.add(cercus);
     }
 
-    // Pronotum shield
-    const pronotum = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), pronotumMat);
-    pronotum.scale.set(1.04, 0.22, 0.72);
-    pronotum.position.set(0, 0.21, 0.37);
+    // Pronotum shield gelap dengan lis kuning pucat di tepi (tanda Koko Indo).
+    const pronotum = new THREE.Mesh(new THREE.SphereGeometry(0.24, 28, 18), pronotumMat);
+    pronotum.scale.set(1.08, 0.23, 0.75);
+    pronotum.position.set(0, 0.212, 0.37);
     pronotum.rotation.x = THREE.MathUtils.degToRad(9);
     pronotum.castShadow = true;
     this.carapaceGroup.add(pronotum);
+
+    const pronotumTrimGeo = new THREE.TorusGeometry(0.24, 0.0135, 10, 56);
+    pronotumTrimGeo.rotateX(Math.PI / 2);
+    const pronotumTrim = new THREE.Mesh(pronotumTrimGeo, trimMat);
+    pronotumTrim.scale.set(1.08, 0.62, 0.75);
+    pronotumTrim.position.set(0, 0.196, 0.37);
+    pronotumTrim.rotation.x = THREE.MathUtils.degToRad(9);
+    pronotumTrim.castShadow = true;
+    this.carapaceGroup.add(pronotumTrim);
 
     // Wings (Tegmina)
     const makeWing = (side: number): THREE.Group => {
@@ -152,11 +191,40 @@ export class KokoRig {
         0,
         THREE.MathUtils.degToRad(-6 * side)
       );
-      const wingMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8), wingMat);
-      wingMesh.scale.set(0.55, 0.1, 1.95);
+      const wingMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 14), wingMat);
+      wingMesh.scale.set(0.58, 0.105, 1.98);
       wingMesh.position.set(side * 0.04, 0.01, -0.42);
       wingMesh.castShadow = true;
       pivot.add(wingMesh);
+
+      // Garis kuning di tepi luar/depan sayap, mengikuti lengkung tegmina.
+      const trimCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.145, 0.018, 0.015),
+        new THREE.Vector3(side * 0.176, 0.014, -0.3),
+        new THREE.Vector3(side * 0.158, 0.01, -0.62),
+        new THREE.Vector3(side * 0.085, 0.006, -0.845),
+        new THREE.Vector3(side * 0.028, 0.004, -0.905),
+      ]);
+      const wingTrim = new THREE.Mesh(
+        new THREE.TubeGeometry(trimCurve, 32, 0.0105, 8, false),
+        trimMat
+      );
+      wingTrim.castShadow = true;
+      pivot.add(wingTrim);
+
+      // Tepi dalam gelap supaya garis tengah sayap tetap bersih terbaca.
+      const seamCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * -0.032, 0.02, 0.0),
+        new THREE.Vector3(side * -0.04, 0.018, -0.38),
+        new THREE.Vector3(side * -0.026, 0.012, -0.74),
+        new THREE.Vector3(side * 0.012, 0.008, -0.9),
+      ]);
+      const wingSeam = new THREE.Mesh(
+        new THREE.TubeGeometry(seamCurve, 28, 0.0045, 6, false),
+        mouthMat
+      );
+      pivot.add(wingSeam);
+
       this.carapaceGroup.add(pivot);
       return pivot;
     };
@@ -186,7 +254,7 @@ export class KokoRig {
       );
       const baseJoint = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), legMat);
       baseGroup.add(baseJoint);
-      const seg1 = new THREE.Mesh(makeAntennaSegGeo(0.011, 0.008, len1), legMat);
+      const seg1 = new THREE.Mesh(makeAntennaSegGeo(0.0125, 0.009, len1), legMat);
       baseGroup.add(seg1);
 
       const midGroup = new THREE.Group();
@@ -199,7 +267,7 @@ export class KokoRig {
       );
       const midJoint = new THREE.Mesh(new THREE.SphereGeometry(0.0082, 6, 6), legMat);
       midGroup.add(midJoint);
-      const seg2 = new THREE.Mesh(makeAntennaSegGeo(0.008, 0.0052, len2), legMat);
+      const seg2 = new THREE.Mesh(makeAntennaSegGeo(0.009, 0.006, len2), legMat);
       midGroup.add(seg2);
       baseGroup.add(midGroup);
 
@@ -213,7 +281,7 @@ export class KokoRig {
       );
       const tipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.0054, 6, 6), legMat);
       tipGroup.add(tipJoint);
-      const seg3 = new THREE.Mesh(makeAntennaSegGeo(0.0052, 0.002, len3), legMat);
+      const seg3 = new THREE.Mesh(makeAntennaSegGeo(0.006, 0.0024, len3), legMat);
       tipGroup.add(seg3);
       midGroup.add(tipGroup);
 
@@ -251,7 +319,7 @@ export class KokoRig {
 
         const kneeH = 0.085;
         const femurLen = Math.hypot(def.femur, kneeH);
-        const femurMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, femurLen, 6), legMat);
+        const femurMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, femurLen, 8), legMat);
         femurMesh.position.set(0, kneeH * 0.5, def.femur * 0.5);
         femurMesh.rotation.x = Math.atan2(def.femur, kneeH);
         hip.add(femurMesh);
@@ -260,12 +328,12 @@ export class KokoRig {
         knee.position.set(0, kneeH, def.femur);
         hip.add(knee);
 
-        const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), legMat);
+        const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), legMat);
         knee.add(kneeJoint);
 
         const groundY = -(def.hip[1] + kneeH);
         const tibiaLen = Math.hypot(def.tibia, groundY);
-        const tibiaMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.015, tibiaLen, 6), legMat);
+        const tibiaMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.017, tibiaLen, 8), legMat);
         tibiaMesh.position.set(0, groundY * 0.5, def.tibia * 0.5);
         tibiaMesh.rotation.x = Math.atan2(def.tibia, groundY);
         knee.add(tibiaMesh);

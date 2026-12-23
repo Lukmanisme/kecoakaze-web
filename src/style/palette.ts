@@ -29,8 +29,9 @@ export const Palette = {
   White: 0xf4f1e8,
   Skin: 0xf2cdb0,
   Hair: 0x3a2f33,
-  Roach: 0x7a4128,
-  RoachDark: 0x4e2a1c,
+  Roach: 0x4a2415,
+  RoachDark: 0x2e150c,
+  RoachTrim: 0xf2cf6b,
 } as const;
 
 let sharedGradientMap: THREE.DataTexture | null = null;
@@ -176,50 +177,77 @@ export function createWoodTexture(): THREE.CanvasTexture {
 }
 
 export function createPronotumTexture(): THREE.CanvasTexture {
-  const size = 128;
+  const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#D9933B';
+  // Koko Indo (Periplaneta australasiae): pronotum mahoni gelap merah
+  // kehitaman. Lis kuningnya dibuat sebagai geometri trim di kokoModel
+  // supaya tepinya bersih mengikuti siluet perisai.
+  const grad = ctx.createLinearGradient(0, 0, 0, size);
+  grad.addColorStop(0, '#6b3520');
+  grad.addColorStop(0.42, '#4a2415');
+  grad.addColorStop(0.72, '#371a0f');
+  grad.addColorStop(1, '#2a120a');
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  // Dua bercak gelap khas Periplaneta americana di tengah pronotum
-  ctx.fillStyle = '#3B1D12';
-  ctx.beginPath();
-  ctx.ellipse(size * 0.36, size * 0.52, size * 0.19, size * 0.27, -0.15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(size * 0.64, size * 0.52, size * 0.19, size * 0.27, 0.15, 0, Math.PI * 2);
-  ctx.fill();
+  // Mottling chitin sangat halus, deterministik supaya tekstur stabil.
+  for (let i = 0; i < 260; i++) {
+    const x = ((i * 73) % size) + ((i * 19) % 13) * 0.35;
+    const y = ((i * 111) % size) + ((i * 7) % 11) * 0.3;
+    const r = 1 + ((i * 13) % 5) * 0.45;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 183, 112, 0.055)' : 'rgba(12, 5, 3, 0.09)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * 1.7, r, (i % 9) * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
 export function createWingTexture(): THREE.CanvasTexture {
-  const size = 128;
+  const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#874528';
+  // Sayap tegmina Koko Indo: kastanye gelap merah kehitaman dengan urat
+  // memanjang halus. Garis kuning tepi luar dibuat sebagai geometri trim
+  // di kokoModel supaya mengikuti lengkung sayap dan ikut membuka.
+  const grad = ctx.createLinearGradient(0, 0, 0, size);
+  grad.addColorStop(0, '#5d2d1a');
+  grad.addColorStop(0.45, '#482214');
+  grad.addColorStop(1, '#33170d');
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  ctx.strokeStyle = 'rgba(58, 25, 14, 0.55)';
-  ctx.lineWidth = 2;
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 9; i++) {
+    const spread = i / 10;
+    ctx.strokeStyle = 'rgba(18, 7, 4, 0.34)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(size * 0.5, 0);
-    ctx.quadraticCurveTo(size * (0.2 + i * 0.1), size * 0.5, size * (i / 7), size);
+    ctx.quadraticCurveTo(size * (0.14 + spread * 0.72), size * 0.52, size * spread, size);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 190, 120, 0.07)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(size * 0.5 + 2, 0);
+    ctx.quadraticCurveTo(size * (0.14 + spread * 0.72) + 2, size * 0.52, size * spread + 2, size);
     ctx.stroke();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
